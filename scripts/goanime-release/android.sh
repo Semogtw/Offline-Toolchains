@@ -58,6 +58,15 @@ else
   echo "::warning::MANGA_TRANSLATION_BROKER_URL and MANGA_TRANSLATION_CLIENT_KEY are not set: this release ships WITHOUT the Koharu translation broker and the in-app translation option will be disabled."
 fi
 
+social_worker_defines=()
+if [[ -n "${SOCIAL_WORKER_BASE_URL:-}" ]]; then
+  social_worker_defines+=(
+    --dart-define="SOCIAL_WORKER_BASE_URL=$SOCIAL_WORKER_BASE_URL"
+  )
+else
+  echo "::warning::SOCIAL_WORKER_BASE_URL is not set: this release ships WITHOUT the Manga Social Profile worker."
+fi
+
 common_dart_defines=(
   --dart-define="FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID"
   --dart-define="FIREBASE_WEB_API_KEY=$FIREBASE_WEB_API_KEY"
@@ -69,6 +78,7 @@ common_dart_defines=(
   --dart-define="ANIME_METADATA_SEED_MANIFEST_URL=$ANIME_METADATA_SEED_MANIFEST_URL"
   --dart-define="RUNTIME_DATABASE_MANIFEST_URL=$RUNTIME_DATABASE_MANIFEST_URL_DEFINE"
   "${translation_broker_defines[@]}"
+  "${social_worker_defines[@]}"
 )
 
 verify_android_apk() {
