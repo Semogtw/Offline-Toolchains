@@ -1,0 +1,154 @@
+name: Test GoAnime lido fracfix full suite R6 2026-12-03
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'requests/goanime-tests/lido-fracfix-fullsuite-r6-2026-12-03.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goanime-tests-lido-fracfix-fullsuite-r6-2026-12-03
+  cancel-in-progress: false
+
+env:
+  SOURCE_SHA: ba229706792cc8cacf1317346c2b8b7a469ccb00
+  FLUTTER_VERSION: 3.47.7
+  GOANIME_REPOSITORY: Semogtw/goanime-mobile
+
+jobs:
+  social-focused:
+    name: Run lido fracfix analyze and focused tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout trusted test request
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Verify exact one-shot test request
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          item = json.loads(Path('requests/goanime-tests/lido-fracfix-fullsuite-r6-2026-12-03.json').read_text())
+          expected = {
+            'source_sha': 'ba229706792cc8cacf1317346c2b8b7a469ccb00'
+          }
+          assert item == expected, f"Unexpected test request: {item}"
+          PY
+
+      - name: Checkout immutable GoAnime source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: Semogtw/goanime-mobile
+          ref: ${{ env.SOURCE_SHA }}
+          token: ${{ secrets.GOANIME_RELEASE_TOKEN || secrets.PRIVATE_REPOSITORIES_TOKEN }}
+          path: private-source
+          fetch-depth: 0
+          persist-credentials: false
+          lfs: false
+          submodules: false
+          show-progress: false
+
+      - name: Setup Flutter 3.47.7
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+
+      - name: Materialize verified catalog and resolve dependencies
+        working-directory: private-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          python3 tools/manga/materialize_manga_availability_asset.py
+          flutter pub get --enforce-lockfile
+
+      - name: Analyze changed social files and run social tests
+        working-directory: private-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter analyze \
+            lib/services/manga/manga_favorite_lifecycle_service.dart \
+            lib/services/manga/manga_chapter_merge_service.dart \
+            lib/services/manga/manga_chapter_hydrator.dart \
+            lib/services/manga/manga_library_update_coordinator.dart \
+            test/services/manga/manga_favorite_lifecycle_service_test.dart \
+            test/services/manga/manga_chapter_merge_service_test.dart
+          flutter test --reporter expanded \
+            test/services/manga/manga_favorite_lifecycle_service_test.dart \
+            test/services/manga/manga_chapter_merge_service_test.dart
+
+  full-suite-shard:
+    name: Full suite shard ${{ matrix.shard }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - name: Checkout trusted test request
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Verify exact one-shot test request
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          item = json.loads(Path('requests/goanime-tests/lido-fracfix-fullsuite-r6-2026-12-03.json').read_text())
+          expected = {
+            'source_sha': 'ba229706792cc8cacf1317346c2b8b7a469ccb00'
+          }
+          assert item == expected, f"Unexpected test request: {item}"
+          PY
+
+      - name: Checkout immutable GoAnime source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: Semogtw/goanime-mobile
+          ref: ${{ env.SOURCE_SHA }}
+          token: ${{ secrets.GOANIME_RELEASE_TOKEN || secrets.PRIVATE_REPOSITORIES_TOKEN }}
+          path: private-source
+          fetch-depth: 0
+          persist-credentials: false
+          lfs: false
+          submodules: false
+          show-progress: false
+
+      - name: Setup Flutter 3.47.7
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+
+      - name: Materialize verified catalog and resolve dependencies
+        working-directory: private-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          python3 tools/manga/materialize_manga_availability_asset.py
+          flutter pub get --enforce-lockfile
+
+      - name: Run shard tests
+        working-directory: private-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t FILES < <(find test -name '*_test.dart' | sort | awk -v k=${{ matrix.shard }} 'NR % 8 == k')
+          echo "shard ${{ matrix.shard }}: ${#FILES[@]} test files"
+          flutter test --reporter compact "${FILES[@]}"
