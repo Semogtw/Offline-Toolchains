@@ -1,0 +1,11 @@
+{
+  "artifactId": "17370688866",
+  "artifactName": "goanime-super-animes-audit-50638433235",
+  "auditResult": "success",
+  "auditStatus": "partial",
+  "finishedAt": "2026-12-20T14:38:38.666105Z",
+  "resolveResult": "success",
+  "runId": 50638433235,
+  "schemaVersion": 2,
+  "toolchainsTriggerSha": "2aeeb5379c45d04f9b73ca74fb8b35946887e3d4"
+}
