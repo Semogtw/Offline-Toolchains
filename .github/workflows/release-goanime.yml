@@ -197,6 +197,27 @@ jobs:
           submodules: false
           show-progress: false
 
+      - name: Ensure unzip for Flutter setup
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Get-Command unzip.exe -ErrorAction SilentlyContinue) {
+            Write-Host 'unzip already available on PATH.'
+            exit 0
+          }
+          $gitUsrBin = Join-Path $env:ProgramFiles 'Git\usr\bin'
+          if (Test-Path -LiteralPath (Join-Path $gitUsrBin 'unzip.exe') -PathType Leaf) {
+            Add-Content -LiteralPath $env:GITHUB_PATH -Value $gitUsrBin
+            Write-Host "Added Git usr/bin to PATH for unzip: $gitUsrBin"
+            exit 0
+          }
+          Write-Host 'unzip missing on runner; installing via Chocolatey (bounded).'
+          & choco install unzip --yes --no-progress --execution-timeout=120
+          if ($LASTEXITCODE -ne 0) {
+            throw "unzip installation failed with exit code $LASTEXITCODE."
+          }
+
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: ${{ env.FLUTTER_CHANNEL }}
