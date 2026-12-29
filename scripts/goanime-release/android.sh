@@ -67,6 +67,15 @@ else
   echo "::warning::SOCIAL_WORKER_BASE_URL is not set: this release ships WITHOUT the Manga Social Profile worker."
 fi
 
+radar_worker_defines=()
+if [[ -n "${MANGA_RADAR_WORKER_URL:-}" ]]; then
+  radar_worker_defines+=(
+    --dart-define="MANGA_RADAR_WORKER_URL=hex:$(encode_endpoint "$MANGA_RADAR_WORKER_URL")"
+  )
+else
+  echo "::warning::MANGA_RADAR_WORKER_URL is not set: this release ships WITHOUT the Cloudflare Manga Radar Worker."
+fi
+
 common_dart_defines=(
   --dart-define="FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID"
   --dart-define="FIREBASE_WEB_API_KEY=$FIREBASE_WEB_API_KEY"
@@ -79,6 +88,7 @@ common_dart_defines=(
   --dart-define="RUNTIME_DATABASE_MANIFEST_URL=$RUNTIME_DATABASE_MANIFEST_URL_DEFINE"
   "${translation_broker_defines[@]}"
   "${social_worker_defines[@]}"
+  "${radar_worker_defines[@]}"
 )
 
 verify_android_apk() {
