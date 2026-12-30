@@ -8,7 +8,7 @@ cleanup() {
   if [[ -f tools/manga/configure_shorebird_edition.py ]]; then
     python3 tools/manga/configure_shorebird_edition.py --restore || true
   fi
-  rm -f android/app/goanime-release.jks android/key.properties
+  rm -f android/app/goanime-release.jks android/key.properties android/app/google-services.json
 }
 trap cleanup EXIT
 
@@ -20,6 +20,15 @@ echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/goanime-release.
   echo "keyAlias=$ANDROID_KEY_ALIAS"
   echo "storeFile=goanime-release.jks"
 } > android/key.properties
+chmod 600 android/app/goanime-release.jks android/key.properties
+
+if [[ -n "${GOOGLE_SERVICES_JSON_BASE64:-}" ]]; then
+  printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+  chmod 600 android/app/google-services.json
+  echo "Configured android/app/google-services.json for Firebase Android (FCM/Crashlytics)."
+else
+  echo "::warning::GOOGLE_SERVICES_JSON_BASE64 is not set: this release ships WITHOUT Firebase Android (FCM silent wakeups and Crashlytics disabled)."
+fi
 
 # GoAnime tracks the compressed SQLite in Git. Flutter embeds the raw DB;
 # verify and materialize it on the trusted release runner, never on-device.
