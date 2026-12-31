@@ -1,0 +1,10 @@
+{
+  "event": "schedule",
+  "finishedAt": "2026-12-31T16:42:12.156028Z",
+  "normalizeResult": "success",
+  "runAttempt": 1,
+  "runId": 53000939283,
+  "schemaVersion": 1,
+  "toolchainsTriggerSha": "3891c2224b4bec4388b786cb33b37ce1cf88295a",
+  "verifyResult": "failure"
+}
